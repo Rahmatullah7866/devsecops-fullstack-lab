@@ -45,6 +45,7 @@ RUN pip install --no-cache-dir --no-index --find-links=/wheels -r requirements.t
 
 # 3. Anwendungscode kopieren und Besitzrechte an appuser übergeben
 COPY --chown=appuser:appgroup . .
+RUN sed -i 's/\r$//' /app/entrypoint.sh && chmod +x /app/entrypoint.sh
 
 # 4. Auf den unprivilegierten Benutzer wechseln
 USER appuser
