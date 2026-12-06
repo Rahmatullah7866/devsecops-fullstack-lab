@@ -1,5 +1,7 @@
 ﻿import { useEffect, useState } from "react";
+
 const API = import.meta.env.VITE_API_URL || "/api";
+
 export default function App() {
   const [items, setItems] = useState([]);
   const [title, setTitle] = useState("");
@@ -11,7 +13,7 @@ export default function App() {
     setTitle(""); load();
   };
   return (
-    <div style={{fontFamily:"sans-serif",maxWidth:600,margin:"2rem auto"}}>
+    <div className="app-container">
       <h2>DevSecOps Full-Stack Lab</h2>
       <form onSubmit={add}><input value={title} onChange={e=>setTitle(e.target.value)} placeholder="New item..." required /><button>Add</button></form>
       <ul>{items.map(i => <li key={i.id}>{i.title}</li>)}</ul>
