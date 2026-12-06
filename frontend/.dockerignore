@@ -1,0 +1,18 @@
+# Git & Dokumentation
+.git
+.gitignore
+*.md
+
+# Lokale Dependencies & Build-Artefakte (werden im Container frisch gebaut)
+node_modules/
+dist/
+build/
+
+# Lokale Umgebungsvariablen & Logs
+.env
+.env.*
+npm-debug.log*
+
+# Docker-Dateien selbst
+Dockerfile
+.dockerignore

@@ -1,0 +1,128 @@
+name: DevSecOps Full-Stack Security Pipeline
+
+# 1. Wann soll die Pipeline automatisch starten?
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+# 2. Principle of Least Privilege für den GitHub-Token
+permissions:
+  contents: read
+
+jobs:
+  # ==========================================================
+  # GATE 1: Secret Scanning (Keine Passwörter/Keys im Code!)
+  # ==========================================================
+  secret-scan:
+    name: 1. Secret Detection (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks Scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # ==========================================================
+  # GATE 2: Backend SAST & Dependency Audit (Python / Django)
+  # ==========================================================
+  backend-security:
+    name: 2. Backend SAST & SCA (Bandit + pip-audit)
+    runs-on: ubuntu-latest
+    needs: secret-scan
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Dependencies & Security Scanners
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+          pip install bandit pip-audit flake8
+
+      - name: Code Quality & Syntax Check (Flake8)
+        run: flake8 backend --max-line-length=120 --exclude=migrations
+
+      - name: Static Application Security Testing (Bandit SAST)
+        run: bandit -r backend -ll -x backend/venv
+
+      - name: Dependency Vulnerability Audit (pip-audit SCA)
+        run: pip-audit -r backend/requirements.txt
+
+  # ==========================================================
+  # GATE 3: Frontend Dependency Audit & Build (React / Vite)
+  # ==========================================================
+  frontend-security:
+    name: 3. Frontend SCA & Build Check (npm audit)
+    runs-on: ubuntu-latest
+    needs: secret-scan
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Frontend Dependencies
+        working-directory: ./frontend
+        run: npm install
+
+      - name: Run npm Security Audit (High & Critical)
+        working-directory: ./frontend
+        run: npm audit --audit-level=high
+
+      - name: Verify Production Build
+        working-directory: ./frontend
+        run: npm run build
+
+  # ==========================================================
+  # GATE 4: Container Image Scanning (Trivy)
+  # ==========================================================
+  container-security:
+    name: 4. Docker Image Vulnerability Scan (Trivy)
+    runs-on: ubuntu-latest
+    needs: [backend-security, frontend-security]
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Build Backend Docker Image
+        run: docker build -t secops-backend:ci ./backend
+
+      - name: Build Frontend Docker Image
+        run: docker build -t secops-frontend:ci ./frontend
+
+      - name: Scan Backend Image with Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: "secops-backend:ci"
+          format: "table"
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: "os,library"
+          severity: "CRITICAL,HIGH"
+
+      - name: Scan Frontend Image with Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: "secops-frontend:ci"
+          format: "table"
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: "os,library"
+          severity: "CRITICAL,HIGH"

@@ -1,0 +1,21 @@
+# Git & Dokumentation
+.git
+.gitignore
+*.md
+
+# Python Cache & virtuelle Umgebungen
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Lokale Datenbanken & Geheimnisse
+*.sqlite3
+.env
+.env.*
+
+# Docker-Dateien selbst
+Dockerfile
+.dockerignore
