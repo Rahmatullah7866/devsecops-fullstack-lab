@@ -90,7 +90,7 @@ jobs:
         working-directory: ./frontend
         run: npm run build
 
-  # ==========================================================
+# ==========================================================
   # GATE 4: Container Image Scanning (Trivy)
   # ==========================================================
   container-security:
@@ -108,21 +108,23 @@ jobs:
         run: docker build -t secops-frontend:ci ./frontend
 
       - name: Scan Backend Image with Trivy
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: "secops-backend:ci"
-          format: "table"
-          exit-code: "1"
-          ignore-unfixed: true
-          vuln-type: "os,library"
-          severity: "CRITICAL,HIGH"
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:latest image \
+            --exit-code 1 \
+            --ignore-unfixed \
+            --vuln-type os,library \
+            --severity CRITICAL,HIGH \
+            secops-backend:ci
 
       - name: Scan Frontend Image with Trivy
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: "secops-frontend:ci"
-          format: "table"
-          exit-code: "1"
-          ignore-unfixed: true
-          vuln-type: "os,library"
-          severity: "CRITICAL,HIGH"
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:latest image \
+            --exit-code 1 \
+            --ignore-unfixed \
+            --vuln-type os,library \
+            --severity CRITICAL,HIGH \
+            secops-frontend:ci
